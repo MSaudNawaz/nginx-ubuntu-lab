@@ -1,0 +1,42 @@
+name: Docker verification
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: |
+          docker build -t web-lab:04 .
+          docker image inspect web-lab:04 --format '{{json .Config.Entrypoint}}'
+      - name: Start the container and validate NGINX
+        run: |
+          docker run -d --name web04 -p 127.0.0.1:8080:80 web-lab:04
+          docker ps --filter name=web04 --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+          docker exec web04 nginx -t
+          docker exec web04 head -2 /etc/os-release
+      - name: Check the page and HTTP responses
+        run: |
+          base=http://127.0.0.1:8080
+          curl -fsS --retry 4 --retry-connrefused "$base/" -o /tmp/home -w 'GET /  %{http_code}\n'
+          cmp index.html /tmp/home
+          echo 'Home page matches index.html'
+          curl -fsS "$base/health" -w 'GET /health  %{http_code}\n' | tee /tmp/check
+          grep -Fxq 'NGINX is ready' /tmp/check
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "$base/missing")
+          echo "GET /missing  $code"
+          test "$code" = 404
+      - name: Capture the running site
+        run: |
+          google-chrome --headless --window-size=1200,720 --virtual-time-budget=3000 --screenshot="$PWD/home.png" http://127.0.0.1:8080/
+          test -s home.png
+          docker logs web04
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-result
+          path: home.png
+      - if: always()
+        run: docker rm -f web04
