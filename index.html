@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Practice | Web server</title>
+<style>
+* { box-sizing: border-box }
+body { margin:0; background:#f6f5ee; color:#142f34; font:18px/1.55 Arial,sans-serif }
+main { width:min(86%,1020px); margin:auto; padding:6vh 0 }
+header,footer { display:flex; justify-content:space-between; gap:18px; flex-wrap:wrap;
+  font:bold 14px monospace; letter-spacing:.08em }
+header { border-bottom:2px solid; padding-bottom:22px }
+section { display:flex; align-items:center; justify-content:space-between; margin:7vh 0 }
+h1 { font-size:clamp(46px,7vw,92px); line-height:.98; letter-spacing:-.065em; margin:24px 0 }
+p { max-width:440px; color:#455c5e }
+output { color:#046653; font:bold 16px monospace }
+footer { border-top:1px solid #829a94; padding-top:22px }
+svg { width:35% }
+@media(max-width:720px) { svg {display:none} }
+</style>
+</head>
+<body>
+<main>
+  <header><span>DOCKER PRACTICE</span><span>ASSIGNMENT 04</span></header>
+  <section>
+    <div>
+      <output id="status">Checking /health...</output>
+      <h1>NGINX on<br>Ubuntu.</h1>
+      <p>This page is served from /srv/www/index.html by the NGINX server inside the Docker container.</p>
+    </div>
+    <svg viewBox="0 0 320 300" aria-hidden="true">
+      <defs>
+        <g id="layer" stroke="#142f34" stroke-width="3" stroke-linejoin="round">
+          <path fill="#128878" d="M20 72v39l140 64 140-64V72"/>
+          <path fill="#11484a" d="M160 136v39l140-64V72Z"/>
+          <path d="M20 72 160 8l140 64-140 64Z"/>
+          <path stroke="white" d="M40 102l38 17"/>
+        </g>
+      </defs>
+      <use href="#layer" y="114" fill="#b2d7c6"/>
+      <use href="#layer" y="57" fill="#83daba"/>
+      <use href="#layer" fill="#ffb74e"/>
+    </svg>
+  </section>
+  <footer><span>ubuntu:latest</span><span>mysite.conf</span><span>HTTP / PORT 80</span></footer>
+</main>
+<script>
+const statusText = document.querySelector('#status');
+fetch('/health', {cache:'no-store'})
+  .then(async response => {
+    if (!response.ok || (await response.text()).trim() !== 'NGINX is ready') throw Error();
+    statusText.textContent = '● Online · /health returned 200';
+  })
+  .catch(() => { statusText.textContent = 'Health check failed'; });
+</script>
+</body>
+</html>
